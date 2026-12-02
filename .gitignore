@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases and uploaded files
+*.sqlite3
+/media/
+
+# Generated files
+/staticfiles/
+*.log
+
+# Operating system files
+Thumbs.db
+.DS_Store

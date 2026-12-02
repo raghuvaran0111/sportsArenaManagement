@@ -1,0 +1,355 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sports Arena Management</title>
+
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="site-header">
+
+        <h1>Sports Arena</h1>
+
+        <p>Your place to play, train and compete</p>
+
+        <!-- Navigation -->
+        <nav>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'arenas' %}">Arenas</a>
+            {% if not is_admin_user %}
+                <a href="{% url 'booking' %}">Book Now</a>
+            {% endif %}
+            <a href="{% url 'view_bookings' %}">View Bookings</a>
+            {% if not is_admin_user %}
+                <a href="{% url 'apply_membership' %}">Membership</a>
+            {% endif %}
+
+            {% if is_admin_user %}
+                <a href="{% url 'admin_dashboard' %}">Admin Dashboard</a>
+            {% endif %}
+            {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}">Profile</a>
+            {% endif %}
+        </nav>
+
+    </header>
+
+
+    <!-- Main Content -->
+    <main>
+
+        <!-- Introduction Section -->
+        <section class="hero">
+
+            <article>
+
+                <h2>Welcome to Sports Arena</h2>
+
+                <p>
+                    Sports Arena is a modern sports facility where players
+                    can book courts, practice their favourite sports and
+                    participate in training sessions.
+                </p>
+
+                <p>
+                    We provide well-maintained facilities for individuals,
+                    groups and sports teams.
+                </p>
+
+                <a class="button" href="{% url 'arenas' %}">
+                    Explore Arenas
+                </a>
+
+                {% if user.is_authenticated %}
+
+                    <h3>Welcome, {{ user.username }}!</h3>
+
+                    <p>You are successfully logged in.</p>
+
+                    {% if membership_app and membership_app.status == 'approved' %}
+                        <p class="notice">
+                            <strong>Membership Active!</strong> Your Unique Membership ID:
+                            <strong>{{ membership_app.membership_id }}</strong>
+                        </p>
+                    {% endif %}
+
+                    {% if user.is_superuser %}
+
+                        <p>You are logged in as an Administrator.</p>
+
+                        <a class="button" href="{% url 'admin_dashboard' %}">
+                            Admin Dashboard
+                        </a>
+
+                    {% else %}
+
+                        {% for group in user.groups.all %}
+                            {% if group.name == 'Admin' %}
+
+                                <p>You are logged in as an Administrator.</p>
+
+                                <a class="button" href="{% url 'admin_dashboard' %}">
+                                    Admin Dashboard
+                                </a>
+
+                            {% endif %}
+                        {% endfor %}
+
+                    {% endif %}
+
+                    {% if not is_admin_user %}
+                    <a class="button" href="{% url 'apply_membership' %}">
+                        Membership
+                    </a>
+                    {% endif %}
+
+                    <a class="button" href="{% url 'logout' %}">
+                        Logout
+                    </a>
+
+                {% else %}
+
+                    <h3>Get Started</h3>
+
+                    <p>Choose your login type to continue.</p>
+
+                    <a class="button" href="{% url 'signup' %}">
+                        Sign Up
+                    </a>
+
+                    <a class="button" href="{% url 'login' %}">
+                        User Login
+                    </a>
+
+                    <a class="button" href="{% url 'admin_login' %}">
+                        Admin Login
+                    </a>
+
+                {% endif %}
+
+            </article>
+
+        </section>
+
+
+        <!-- Sports Section -->
+        <section>
+
+            <h2>Sports Available</h2>
+
+            <p>
+                Choose from a variety of indoor and outdoor sports.
+            </p>
+
+            <div class="card-container">
+
+                <article class="card">
+
+                    <figure>
+                        <img src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=600&q=80"
+                             alt="Badminton player playing on a court">
+                        <figcaption>Badminton Court</figcaption>
+                    </figure>
+
+                    <h3>Badminton</h3>
+
+                    <p>
+                        Professional badminton courts suitable for
+                        singles and doubles.
+                    </p>
+
+                </article>
+
+
+                <article class="card">
+
+                    <figure>
+                        <img src="https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=600&q=80"
+                             alt="Basketball players playing basketball">
+                        <figcaption>Basketball Court</figcaption>
+                    </figure>
+
+                    <h3>Basketball</h3>
+
+                    <p>
+                        Spacious basketball courts suitable for
+                        practice and matches.
+                    </p>
+
+                </article>
+
+
+                <article class="card">
+
+                    <figure>
+                        <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=600&q=80"
+                             alt="Football being played on a field">
+                        <figcaption>Football Arena</figcaption>
+                    </figure>
+
+                    <h3>Football</h3>
+
+                    <p>
+                        Well-maintained football fields for
+                        training and friendly matches.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- Membership Facilities Section -->
+        <section class="facilities" id="membership-facilities">
+
+            <h2>Membership Facilities</h2>
+
+            <p>
+                Become a Sports Arena member to enjoy exclusive perks and savings
+                on every booking:
+            </p>
+
+            <ul>
+                <li><strong>Free Equipment:</strong> Complimentary sports equipment during your booked session.</li>
+                <li><strong>Free Lockers:</strong> Secure personal lockers included at no extra cost.</li>
+                <li><strong>Free Showers:</strong> Clean shower and changing room facilities after your game.</li>
+                <li><strong>10% Discount:</strong> Flat 10% discount on every arena booking bill.</li>
+                <li><strong>Additional Requirements:</strong> Access to Sports Equipment, Locker, and Coach options when booking.</li>
+            </ul>
+
+            <a class="button" href="{% url 'download_membership_pdf' %}">
+                Download Membership Facilities PDF
+            </a>
+            {% if not is_admin_user %}
+            <a class="button" href="{% url 'apply_membership' %}">
+                Apply for Membership
+            </a>
+            {% endif %}
+
+        </section>
+
+
+        <!-- Arena Rules Section -->
+        <section class="facilities" id="arena-rules">
+
+            <h2>Sports Arena Rules &amp; Guidelines</h2>
+
+            <p>
+                All players must follow the sport-specific safety and facility rules
+                below. Download the complete rules PDF for offline reference.
+            </p>
+
+            <h3>Basketball</h3>
+            <ul>
+                <li>Players must wear non-marking basketball shoes.</li>
+                <li>Dunking or hanging on the basketball rim is prohibited unless specifically permitted by arena management.</li>
+                <li>Players must not deliberately kick or throw the ball outside the court.</li>
+                <li>Players must not sit, climb or place heavy objects on the basketball equipment.</li>
+                <li>The court must be vacated immediately after the allocated booking time.</li>
+            </ul>
+
+            <h3>Badminton</h3>
+            <ul>
+                <li>Only non-marking badminton shoes are permitted.</li>
+                <li>Players must avoid walking across another court while a game is in progress.</li>
+                <li>Players must not touch or pull the badminton net.</li>
+                <li>Food and drinks must be kept away from the playing surface.</li>
+            </ul>
+
+            <h3>Football</h3>
+            <ul>
+                <li>Players must wear appropriate football shoes suitable for the playing surface.</li>
+                <li>Players must not deliberately damage the turf or goalposts.</li>
+                <li>Players must not climb or hang on goalposts or nets.</li>
+            </ul>
+
+            <h3>Cricket</h3>
+            <ul>
+                <li>Players must wear suitable sports shoes.</li>
+                <li>Batting helmets are strongly recommended, especially when using hard cricket balls.</li>
+                <li>Players must not swing bats outside the designated playing area.</li>
+                <li>Bowlers must bowl only towards the designated batting area.</li>
+                <li>Players must not damage the nets, stumps or other equipment.</li>
+                <li>No practice shots are allowed outside the designated cricket area.</li>
+            </ul>
+
+            <h3>Table Tennis</h3>
+            <ul>
+                <li>Players must wear non-marking indoor sports shoes.</li>
+                <li>Only table tennis bats and balls should be used.</li>
+                <li>Players must not touch or move the table without permission.</li>
+                <li>Players must handle the net, paddles and table carefully.</li>
+                <li>Players must collect all balls after completing their game.</li>
+            </ul>
+
+            <a class="button" href="{% url 'download_rules_pdf' %}">
+                Download Rules PDF
+            </a>
+
+        </section>
+
+
+        <!-- Facilities Section -->
+        <section class="facilities">
+
+            <h2>Our Facilities</h2>
+
+            <p>
+                Sports Arena provides several facilities to make
+                your sporting experience comfortable.
+            </p>
+
+            <ul>
+                <li>Clean and well-maintained courts</li>
+                <li>Changing rooms</li>
+                <li>Drinking water</li>
+                <li>Parking facility</li>
+                <li>Sports equipment rental</li>
+                <li>Professional coaching</li>
+            </ul>
+
+        </section>
+
+
+        <!-- Aside -->
+        <aside class="notice">
+
+            <h3>Special Offer</h3>
+
+            <p>
+                Members receive a 10% discount on all arena bookings along with
+                free equipment, lockers, and showers!
+            </p>
+
+        </aside>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <p>&copy; 2026 Sports Arena Management System</p>
+
+        <p>
+            Contact:
+            <a href="mailto:info@sportsarena.com">
+                info@sportsarena.com
+            </a>
+        </p>
+
+    </footer>
+
+</body>
+
+</html>

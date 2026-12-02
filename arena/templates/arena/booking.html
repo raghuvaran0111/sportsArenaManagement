@@ -1,0 +1,542 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Book an Arena - Sports Arena</title>
+
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="site-header">
+
+        <h1>Sports Arena</h1>
+
+        <p>Book your favourite sports facility</p>
+
+        <!-- Navigation -->
+        <nav>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'arenas' %}">Arenas</a>
+            <a href="{% url 'booking' %}">Book Now</a>
+            <a href="{% url 'view_bookings' %}">View Bookings</a>
+            <a href="{% url 'apply_membership' %}">Membership</a>
+            <a href="{% url 'profile' %}">Profile</a>
+        </nav>
+
+    </header>
+
+    <!-- Main -->
+    <main>
+
+        {% if created_booking %}
+        <section class="form-section" id="booking-receipt">
+            <h2>Booking Receipt &amp; Bill</h2>
+
+            <p class="notice"><strong>{{ result }}</strong></p>
+
+            <table>
+                <tr>
+                    <th>Receipt / Booking ID</th>
+                    <td>#{{ created_booking.id }}</td>
+                </tr>
+                <tr>
+                    <th>Customer Name</th>
+                    <td>{{ created_booking.name }}</td>
+                </tr>
+                <tr>
+                    <th>Email</th>
+                    <td>{{ created_booking.email|default:"-" }}</td>
+                </tr>
+                <tr>
+                    <th>Phone</th>
+                    <td>{{ created_booking.phone|default:"-" }}</td>
+                </tr>
+                <tr>
+                    <th>Sport</th>
+                    <td>{{ created_booking.sport.name }}</td>
+                </tr>
+                <tr>
+                    <th>Assigned Arena</th>
+                    <td>{{ created_booking.sport.arena.name }}</td>
+                </tr>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <td>{{ created_booking.date }} {% if created_booking.time %}at {{ created_booking.time }}{% endif %}</td>
+                </tr>
+                <tr>
+                    <th>Players</th>
+                    <td>{{ created_booking.players|default:"Not specified" }}</td>
+                </tr>
+                <tr>
+                    <th>Hours</th>
+                    <td>{{ created_booking.hours }}</td>
+                </tr>
+                <tr>
+                    <th>Membership</th>
+                    <td>
+                        {% if created_booking.membership == 'yes' %}
+                            Yes (ID: {{ created_booking.membership_id }})
+                        {% else %}
+                            No
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Additional Requirements</th>
+                    <td>
+                        {% for facility in created_booking.facilities.all %}
+                            {{ facility.name }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            None
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% if created_booking.message %}
+                <tr>
+                    <th>Additional Message</th>
+                    <td>{{ created_booking.message }}</td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <th>Hourly Rate</th>
+                    <td>₹{{ created_booking.hourly_rate }}</td>
+                </tr>
+                <tr>
+                    <th>Membership Discount (10%)</th>
+                    <td>- ₹{{ created_booking.discount_amount }}</td>
+                </tr>
+                <tr>
+                    <th>Total Payable Amount</th>
+                    <td><strong>₹{{ created_booking.total_amount }}</strong></td>
+                </tr>
+            </table>
+
+            <div class="form-buttons" style="margin-top: 20px;">
+                <a class="button" href="{% url 'download_booking_receipt' created_booking.id %}">
+                    Download Receipt (PDF)
+                </a>
+                <a class="button" href="{% url 'view_bookings' %}">
+                    View All Bookings
+                </a>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="form-section">
+
+            <h2>Book a Sport</h2>
+
+            <p>
+                Select your sport and booking details below. Your arena is assigned
+                automatically based on your chosen sport.
+            </p>
+
+            {% if error %}
+                <p class="notice" style="border-left-color: #d9534f; background-color: #f8d7da;">
+                    <strong>{{ error }}</strong>
+                </p>
+            {% endif %}
+
+            <!-- Booking Form -->
+            <form action="" method="POST" id="booking-form">
+
+                {% csrf_token %}
+
+                <p class="notice">
+                    Booking as <strong>{{ user_name }}</strong>
+                    {% if user_email %} | {{ user_email }}{% endif %}
+                    {% if user_phone %} | {{ user_phone }}{% endif %}
+                </p>
+
+                <!-- Booking Details -->
+                <fieldset>
+
+                    <legend>Booking Details</legend>
+
+                    <label for="sport">Select Sport:</label>
+
+                    <select id="sport" name="sport" required>
+
+                        <option value="">-- Select Sport --</option>
+
+                        {% for sport in sports %}
+                        <option value="{{ sport.code }}" {% if form_data.sport == sport.code %}selected{% endif %}>
+                            {{ sport.name }} ({{ sport.arena.name }} - ₹{{ sport.hourly_rate }}/hr)
+                        </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <p id="assigned-arena-info" class="notice" style="display: none;"></p>
+
+                    <label for="date">Booking Date:</label>
+
+                    <input
+                        type="date"
+                        id="date"
+                        name="date"
+                        min="{{ min_date }}"
+                        max="{{ max_date }}"
+                        value="{{ form_data.date }}"
+                        required
+                    >
+
+                    <section id="booked-slots-section" class="notice" style="display: none;" aria-live="polite">
+                        <h3>Booked Slots for This Day</h3>
+                        <p id="booked-slots-status"></p>
+                        <ul id="booked-slots-list"></ul>
+                    </section>
+
+                    <label for="time">Start Time:</label>
+
+                    <input
+                        type="time"
+                        id="time"
+                        name="time"
+                        value="{{ form_data.time }}"
+                        required
+                    >
+                    <p id="slot-conflict" class="notice" style="display: none; border-left-color: #d9534f; background-color: #f8d7da;" role="alert"></p>
+
+                    <label for="players">Number of Players:</label>
+
+                    <input
+                        type="number"
+                        id="players"
+                        name="players"
+                        min="1"
+                        max="30"
+                    >
+
+                    <label for="hours">Number of Hours:</label>
+
+                    <input
+                        type="number"
+                        id="hours"
+                        name="hours"
+                        min="1"
+                        required
+                    >
+
+                </fieldset>
+
+                <!-- Membership -->
+                <fieldset>
+
+                    <legend>Membership</legend>
+
+                    <p>Are you a member?</p>
+
+                    <label class="inline-label">
+
+                        <input
+                            type="radio"
+                            name="membership"
+                            value="yes"
+                        >
+
+                        Yes
+
+                    </label>
+
+                    <label class="inline-label">
+
+                        <input
+                            type="radio"
+                            name="membership"
+                            value="no"
+                            checked
+                        >
+
+                        No
+
+                    </label>
+
+                    <div id="membership-id-wrapper" style="display: none; margin-top: 15px;">
+                        <label for="membership_id">Unique Membership ID:</label>
+                        <input
+                            type="text"
+                            id="membership_id"
+                            name="membership_id"
+                            placeholder="Enter the unique ID granted by admin (e.g. SA-XXXXXX)"
+                        >
+                        <small>
+                            Don't have a Membership ID yet?
+                            <a href="{% url 'apply_membership' %}">Apply for Membership</a>
+                        </small>
+                    </div>
+
+                </fieldset>
+
+                <!-- Additional Requirements (visible only when Membership = Yes) -->
+                <fieldset id="additional-requirements-fieldset" style="display: none;">
+
+                    <legend>Additional Requirements (Members Only)</legend>
+
+                    <p>Select any facilities you require:</p>
+
+                    {% for facility in facilities %}
+                    <label class="inline-label">
+                        <input
+                            type="checkbox"
+                            name="facility"
+                            value="{{ facility.code }}"
+                            {% if facility.code in form_data.facilities %}checked{% endif %}
+                        >
+                        {{ facility.name }}
+                    </label>
+                    {% endfor %}
+
+                    <label for="message">Additional Message:</label>
+
+                    <textarea
+                        id="message"
+                        name="message"
+                        rows="5"
+                        placeholder="Enter any additional requirements..."
+                    ></textarea>
+
+                </fieldset>
+
+                <!-- Live Bill Estimate -->
+                <aside class="notice" id="bill-preview" style="display: none;">
+                    <h3>Estimated Bill Summary</h3>
+                    <p id="bill-preview-text"></p>
+                </aside>
+
+                <!-- Buttons -->
+                <section class="form-buttons">
+
+                    <button type="submit">
+                        Submit Booking
+                    </button>
+
+                    <button type="reset" class="reset-button">
+                        Reset Form
+                    </button>
+
+                </section>
+
+            </form>
+
+        </section>
+
+        <!-- Information Aside -->
+        <aside class="notice">
+
+            <h3>Booking Information</h3>
+
+            <ul>
+                <li>Arenas are assigned automatically based on your selected sport.</li>
+                <li>Members get a 10% discount and access to additional requirements upon entering their unique Membership ID.</li>
+                <li>Bookings are available from tomorrow through the next 7 days, at any time.</li>
+                <li>Arrive at least 10 minutes before your slot.</li>
+                <li>Review the <a href="{% url 'download_rules_pdf' %}">Arena Rules PDF</a> before playing.</li>
+            </ul>
+
+        </aside>
+
+    </main>
+
+    <!-- Footer -->
+    <footer>
+
+        <p>&copy; 2026 Sports Arena Management System</p>
+
+        <p>
+            Email:
+            <a href="mailto:info@sportsarena.com">
+                info@sportsarena.com
+            </a>
+        </p>
+
+    </footer>
+
+    {{ sport_config|json_script:"sport-config" }}
+    <script>
+        (function () {
+            const sportConfig = JSON.parse(
+                document.getElementById("sport-config").textContent
+            );
+
+            const sportSelect = document.getElementById("sport");
+            const dateInput = document.getElementById("date");
+            const timeInput = document.getElementById("time");
+            const hoursInput = document.getElementById("hours");
+            const arenaInfo = document.getElementById("assigned-arena-info");
+            const membershipRadios = document.querySelectorAll('input[name="membership"]');
+            const membershipIdWrapper = document.getElementById("membership-id-wrapper");
+            const membershipIdInput = document.getElementById("membership_id");
+            const additionalFieldset = document.getElementById("additional-requirements-fieldset");
+            const billPreview = document.getElementById("bill-preview");
+            const billPreviewText = document.getElementById("bill-preview-text");
+            const bookingForm = document.getElementById("booking-form");
+            const bookedSlotsSection = document.getElementById("booked-slots-section");
+            const bookedSlotsStatus = document.getElementById("booked-slots-status");
+            const bookedSlotsList = document.getElementById("booked-slots-list");
+            const slotConflict = document.getElementById("slot-conflict");
+            const submitButton = bookingForm.querySelector('button[type="submit"]');
+            let bookedSlots = [];
+            let slotsLoaded = false;
+            let slotRequestId = 0;
+
+            function isMemberSelected() {
+                const selected = document.querySelector('input[name="membership"]:checked');
+                return selected && selected.value === "yes";
+            }
+
+            function updateMembershipVisibility() {
+                const isMember = isMemberSelected();
+                membershipIdWrapper.style.display = isMember ? "block" : "none";
+                additionalFieldset.style.display = isMember ? "block" : "none";
+                membershipIdInput.required = isMember;
+
+                if (!isMember) {
+                    membershipIdInput.value = "";
+                    additionalFieldset
+                        .querySelectorAll('input[type="checkbox"]')
+                        .forEach(function (cb) { cb.checked = false; });
+                }
+                updateBillPreview();
+            }
+
+            function updateBillPreview() {
+                const sport = sportSelect.value;
+                const info = sportConfig[sport];
+                const hours = parseInt(hoursInput.value, 10);
+
+                if (info) {
+                    arenaInfo.style.display = "block";
+                    arenaInfo.textContent = "Assigned Arena: " + info.arena + " | Rate: ₹" + info.rate + " / hour";
+                } else {
+                    arenaInfo.style.display = "none";
+                    arenaInfo.textContent = "";
+                }
+
+                if (info && hours > 0) {
+                    const subtotal = info.rate * hours;
+                    const discount = isMemberSelected() ? subtotal * 0.10 : 0;
+                    const total = subtotal - discount;
+                    billPreview.style.display = "block";
+                    billPreviewText.innerHTML =
+                        "Subtotal: ₹" + subtotal.toFixed(2) +
+                        " | Membership Discount (10%): -₹" + discount.toFixed(2) +
+                        " | <strong>Total Payable: ₹" + total.toFixed(2) + "</strong>";
+                } else {
+                    billPreview.style.display = "none";
+                    billPreviewText.textContent = "";
+                }
+            }
+
+            function updateSlotConflict() {
+                const startTime = timeInput.value;
+                const hours = parseInt(hoursInput.value, 10);
+                let conflict = false;
+
+                if (slotsLoaded && startTime && hours > 0) {
+                    const parts = startTime.split(":").map(Number);
+                    const start = parts[0] * 60 + parts[1];
+                    const end = start + hours * 60;
+                    conflict = bookedSlots.some(function (slot) {
+                        return start < slot.end_offset_minutes &&
+                            end > slot.start_offset_minutes;
+                    });
+                }
+
+                slotConflict.style.display = conflict ? "block" : "none";
+                slotConflict.textContent = conflict
+                    ? "This time overlaps an existing booking. Choose another start time or duration."
+                    : "";
+                submitButton.disabled = conflict;
+            }
+
+            async function loadBookedSlots() {
+                const requestId = ++slotRequestId;
+                const sport = sportSelect.value;
+                const date = dateInput.value;
+                bookedSlots = [];
+                slotsLoaded = false;
+                bookedSlotsList.innerHTML = "";
+                slotConflict.style.display = "none";
+                submitButton.disabled = false;
+
+                if (!sport || !date) {
+                    bookedSlotsSection.style.display = "none";
+                    return;
+                }
+
+                bookedSlotsSection.style.display = "block";
+                bookedSlotsStatus.textContent = "Loading booked slots...";
+                try {
+                    const query = new URLSearchParams({ sport: sport, date: date });
+                    const response = await fetch("{% url 'booked_slots_api' %}?" + query.toString());
+                    const data = await response.json();
+                    if (requestId !== slotRequestId) {
+                        return;
+                    }
+                    if (!response.ok) {
+                        throw new Error(data.error || "Could not load booked slots.");
+                    }
+
+                    if (!data.within_window) {
+                        bookedSlotsStatus.textContent = "Choose a date from tomorrow through the next 7 days to view availability.";
+                        return;
+                    }
+
+                    bookedSlots = data.slots;
+                    slotsLoaded = true;
+                    if (bookedSlots.length) {
+                        bookedSlotsStatus.textContent = data.arena + " bookings on " + date + ":";
+                        bookedSlots.forEach(function (slot) {
+                            const item = document.createElement("li");
+                            item.textContent = slot.label + " - Booked";
+                            bookedSlotsList.appendChild(item);
+                        });
+                    } else {
+                        bookedSlotsStatus.textContent = "No bookings yet for " + data.arena + " on this date.";
+                    }
+                    updateSlotConflict();
+                } catch (error) {
+                    if (requestId === slotRequestId) {
+                        bookedSlotsStatus.textContent = error.message;
+                    }
+                }
+            }
+
+            membershipRadios.forEach(function (radio) {
+                radio.addEventListener("change", updateMembershipVisibility);
+            });
+            sportSelect.addEventListener("change", updateBillPreview);
+            sportSelect.addEventListener("change", loadBookedSlots);
+            dateInput.addEventListener("change", loadBookedSlots);
+            timeInput.addEventListener("input", updateSlotConflict);
+            hoursInput.addEventListener("input", function () {
+                updateBillPreview();
+                updateSlotConflict();
+            });
+
+            if (bookingForm) {
+                bookingForm.addEventListener("reset", function () {
+                    setTimeout(function () {
+                        updateMembershipVisibility();
+                        loadBookedSlots();
+                    }, 0);
+                });
+            }
+
+            updateMembershipVisibility();
+            loadBookedSlots();
+        })();
+    </script>
+
+</body>
+</html>

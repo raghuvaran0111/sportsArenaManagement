@@ -1,0 +1,108 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Membership Application - Sports Arena</title>
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+</head>
+
+<body>
+
+    <header class="site-header">
+        <h1>Sports Arena</h1>
+        <p>Apply for Sports Arena Membership</p>
+
+        <nav>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'arenas' %}">Arenas</a>
+            <a href="{% url 'booking' %}">Book Now</a>
+            <a href="{% url 'view_bookings' %}">View Bookings</a>
+            <a href="{% url 'apply_membership' %}">Membership</a>
+            <a href="{% url 'profile' %}">Profile</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="form-section">
+            <h2>Membership Application</h2>
+
+            <p>
+                Members enjoy free equipment, free lockers, free showers, and a 10%
+                discount on all arena bookings.
+            </p>
+
+            {% if message %}
+                <p class="notice"><strong>{{ message }}</strong></p>
+            {% endif %}
+
+            <fieldset>
+                <legend>Your Account Details (Auto-Fetched)</legend>
+                <p><strong>Full Name:</strong> {{ user_name }}</p>
+                <p><strong>Email:</strong> {{ user_email|default:"Not provided" }}</p>
+                <p><strong>Phone Number:</strong> {{ user_phone|default:"Not provided" }}</p>
+            </fieldset>
+
+            {% if application %}
+                <aside class="notice">
+                    <h3>Application Status: {{ application.get_status_display }}</h3>
+
+                    {% if application.status == 'approved' and application.is_active_member %}
+                        <p>
+                            Congratulations! Your membership has been approved.
+                        </p>
+                        <p><strong>Valid until:</strong> {{ application.effective_expires_at|date:"d-m-Y H:i" }}</p>
+                        <p>
+                            <strong>Your Unique Membership ID:</strong>
+                            <code>{{ application.membership_id }}</code>
+                        </p>
+                        <p>
+                            Enter this Membership ID when you select <strong>Yes</strong> for
+                            membership on the <a href="{% url 'booking' %}">Booking page</a> to unlock
+                            additional requirements and your 10% discount.
+                        </p>
+                    {% elif application.status == 'pending' %}
+                        <p>
+                            Your Aadhar details have been submitted and are awaiting administrator verification.
+                        </p>
+                    {% elif application.status == 'approved' and application.is_expired %}
+                        <p>Your 30-day membership has expired. Apply again to renew your membership.</p>
+                    {% elif application.status == 'rejected' %}
+                        <p>
+                            Your previous application was rejected. Please upload a valid Aadhar card image below to re-apply.
+                        </p>
+                    {% endif %}
+                </aside>
+            {% endif %}
+
+            {% if can_apply %}
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <fieldset>
+                        <legend>Identity Verification (Aadhar Upload)</legend>
+                        {{ form.as_p }}
+                    </fieldset>
+
+                    <div class="form-buttons">
+                        <button type="submit">Submit Membership Application</button>
+                    </div>
+                </form>
+            {% endif %}
+
+            <p>
+                <a href="{% url 'download_membership_pdf' %}">Download Membership Facilities PDF</a> |
+                <a href="{% url 'home' %}">Back to Home</a>
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sports Arena Management System</p>
+    </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit User Details - Sports Arena</title>
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <h1>Edit User Details</h1>
+        <nav>
+            <a href="{% url 'admin_dashboard' %}#registered-users">Back to Admin Dashboard</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="form-section">
+            <h2>{{ target_user.username }}</h2>
+            {% if profile and profile.profile_image %}
+                <div class="profile-image-preview">
+                    <img src="{{ profile.profile_image.url }}" alt="{{ target_user.username }} profile image">
+                </div>
+            {% else %}
+                <p class="profile-image-empty">This user has not uploaded a profile image.</p>
+            {% endif %}
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <div class="form-buttons">
+                    <button type="submit">Save User Details</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

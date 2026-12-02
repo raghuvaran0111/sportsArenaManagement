@@ -1,0 +1,301 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Available Arenas - Sports Arena</title>
+
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+
+</head>
+
+
+<body>
+
+    <!-- Header -->
+
+    <header class="site-header">
+
+        <h1>Sports Arena</h1>
+
+        <p>Explore our sports facilities</p>
+
+
+        <!-- Navigation -->
+
+        <nav>
+
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'arenas' %}">Arenas</a>
+            {% if not is_admin_user %}
+                <a href="{% url 'booking' %}">Book Now</a>
+            {% endif %}
+            <a href="{% url 'view_bookings' %}">View Bookings</a>
+            {% if not is_admin_user %}
+                <a href="{% url 'apply_membership' %}">Membership</a>
+            {% else %}
+                <a href="{% url 'admin_dashboard' %}">Admin Dashboard</a>
+            {% endif %}
+            {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}">Profile</a>
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+
+    <!-- Main -->
+
+    <main>
+
+        <section>
+
+            <h2>Available Arenas</h2>
+
+            <p>
+                The table below provides information about the
+                different sports facilities available at our arena.
+            </p>
+
+
+            <!-- Table -->
+
+            <table>
+
+                <caption>
+                    Sports Arena Availability and Pricing
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Arena</th>
+
+                        <th>Sport</th>
+
+                        <th>Capacity</th>
+
+                        <th>Price / Hour</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    <tr>
+
+                        <td>Arena A</td>
+
+                        <td>Badminton</td>
+
+                        <td>4 Players</td>
+
+                        <td>₹400</td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>Arena B</td>
+
+                        <td>Basketball</td>
+
+                        <td>12 Players</td>
+
+                        <td>₹800</td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>Arena C</td>
+
+                        <td>Football</td>
+
+                        <td>22 Players</td>
+
+                        <td>₹1200</td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>Arena D</td>
+
+                        <td>Cricket</td>
+
+                        <td>16 Players</td>
+
+                        <td>₹1500</td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>Arena E</td>
+
+                        <td>Table Tennis</td>
+
+                        <td>4 Players</td>
+
+                        <td>₹300</td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+
+
+        <!-- Arena Information -->
+
+        <section>
+
+            <h2>Our Popular Facilities</h2>
+
+
+            <article class="facility">
+
+                <figure>
+
+                    <img
+                    src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=700&q=80"
+                    alt="Indoor badminton court">
+
+                    <figcaption>
+                        Professional Badminton Court
+                    </figcaption>
+
+                </figure>
+
+
+                <section>
+
+                    <h3>Badminton Arena</h3>
+
+                    <p>
+                        Our badminton facility provides indoor courts
+                        suitable for both beginners and experienced players.
+                    </p>
+
+                    <ol>
+
+                        <li>Professional flooring</li>
+
+                        <li>Good lighting</li>
+
+                        <li>Equipment rental</li>
+
+                        <li>Changing facilities</li>
+
+                    </ol>
+
+                </section>
+
+            </article>
+
+
+
+            <article class="facility">
+
+                <figure>
+
+                    <img
+                    src="https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=700&q=80"
+                    alt="Basketball court">
+
+                    <figcaption>
+                        Basketball Court
+                    </figcaption>
+
+                </figure>
+
+
+                <section>
+
+                    <h3>Basketball Arena</h3>
+
+                    <p>
+                        A spacious court designed for practice sessions,
+                        friendly games and tournaments.
+                    </p>
+
+                    <ol>
+
+                        <li>Full-size court</li>
+
+                        <li>Quality basketball hoops</li>
+
+                        <li>Seating area</li>
+
+                        <li>Changing rooms</li>
+
+                    </ol>
+
+                </section>
+
+            </article>
+
+        </section>
+
+
+
+        {% if not is_admin_user %}
+        <!-- Booking Link -->
+
+        <aside class="booking-box">
+
+            <h3>Ready to Play?</h3>
+
+            <p>
+                Select your preferred arena and submit a booking request.
+            </p>
+
+            <a class="button" href="{% url 'booking' %}">
+                Book an Arena
+            </a>
+
+        </aside>
+        {% endif %}
+
+    </main>
+
+
+
+    <!-- Footer -->
+
+    <footer>
+
+        <p>
+            &copy; 2026 Sports Arena Management System
+        </p>
+
+        <p>
+            <a href="index.html">Home</a> |
+            <a href="arenas.html">Arenas</a> |
+            <a href="booking.html">Booking</a>
+        </p>
+
+    </footer>
+
+</body>
+
+</html>

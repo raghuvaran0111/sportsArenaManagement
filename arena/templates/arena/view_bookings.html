@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Bookings</title>
+
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+</head>
+
+<body>
+
+    <header class="site-header">
+        <h1>Sports Arena</h1>
+
+        <nav>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'arenas' %}">Arenas</a>
+            {% if not is_admin_user %}
+                <a href="{% url 'booking' %}">Book Now</a>
+            {% endif %}
+            <a href="{% url 'view_bookings' %}">View Bookings</a>
+            {% if not is_admin_user %}
+                <a href="{% url 'apply_membership' %}">Membership</a>
+            {% else %}
+                <a href="{% url 'admin_dashboard' %}">Admin Dashboard</a>
+            {% endif %}
+            <a href="{% url 'profile' %}">Profile</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="form-section">
+            <h2>{% if is_admin_user %}All Bookings{% else %}My Bookings{% endif %}</h2>
+
+            {% for message in messages %}
+                <p class="notice"><strong>{{ message }}</strong></p>
+            {% endfor %}
+
+            <form method="get" action="{% url 'view_bookings' %}">
+                {{ filter_form.as_p }}
+                <div class="form-buttons">
+                    <button type="submit">Filter Bookings</button>
+                    <a class="button" href="{% url 'view_bookings' %}?clear_filters=1">
+                        Clear Filters and Session Preference
+                    </a>
+                </div>
+            </form>
+
+            <p>Bookings shown: {{ matching_booking_count }}</p>
+
+            <table>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Sport</th>
+                    <th>Assigned Arena</th>
+                    <th>Date</th>
+                    <th>Hours</th>
+                    <th>Total Bill</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for booking in bookings %}
+
+                <tr>
+                    <td>{{ booking.id }}</td>
+                    <td>{{ booking.name }}</td>
+                    <td>{{ booking.email }}</td>
+                    <td>{{ booking.sport.name }}</td>
+                    <td>{{ booking.sport.arena.name }}</td>
+                    <td>{{ booking.date }}</td>
+                    <td>{{ booking.hours }}</td>
+                    <td>₹{{ booking.total_amount }}</td>
+                    <td>
+                        <a href="{% url 'download_booking_receipt' booking.id %}">Receipt PDF</a> |
+                        <a href="{% url 'update_booking' booking.id %}">Edit</a>
+
+                        <form method="POST" action="{% url 'cancel_booking' booking.id %}" style="margin-top: 8px;">
+                            {% csrf_token %}
+                            <button type="submit" onclick="return confirm('Are you sure you want to cancel this booking? This action cannot be undone.')">
+                                Cancel Booking
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="9">No bookings match these filters.</td>
+                </tr>
+
+                {% endfor %}
+
+            </table>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Sports Arena Management System</p>
+    </footer>
+
+</body>
+</html>

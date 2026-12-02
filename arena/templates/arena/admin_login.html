@@ -1,0 +1,37 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Login</title>
+</head>
+
+<body>
+
+    <h1>Administrator Login</h1>
+
+    <p>Login using your administrator account.</p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">Admin Login</button>
+
+    </form>
+
+    <p>
+        Not an administrator?
+        <a href="{% url 'login' %}">User Login</a>
+    </p>
+
+    <a href="{% url 'home' %}">Back to Home</a>
+
+</body>
+
+</html>

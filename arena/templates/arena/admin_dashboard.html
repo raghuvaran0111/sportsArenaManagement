@@ -1,0 +1,240 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Sports Arena</title>
+    <link rel="stylesheet" href="{% static 'arena/style.css' %}">
+</head>
+<body>
+
+    <header class="site-header">
+        <h1>Admin Dashboard</h1>
+        <p>Verify users, manage memberships, and review arena bookings</p>
+
+        <nav>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="#membership-verification">Membership Verification</a>
+            <a href="#registered-users">User Details</a>
+            <a href="#all-bookings">All Bookings</a>
+            <a href="{% url 'view_bookings' %}">Manage Bookings</a>
+            <a href="{% url 'profile' %}">Profile</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+
+        {% for message in messages %}
+            <p class="notice"><strong>{{ message }}</strong></p>
+        {% endfor %}
+
+        <!-- Membership Applications Verification Section -->
+        <section class="form-section" id="membership-verification">
+            <h2>Membership Applications &amp; Verification</h2>
+
+            <p>
+                Review user details and downloaded Aadhar images below. A user receives
+                their unique Membership ID only when you grant membership.
+            </p>
+
+            {% if membership_applications %}
+            <table>
+                <tr>
+                    <th>Applicant Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Applied On</th>
+                    <th>Status</th>
+                    <th>Unique Membership ID</th>
+                    <th>Aadhar Image</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for app in membership_applications %}
+                <tr>
+                    <td>{{ app.name }}</td>
+                    <td>{{ app.user.username }}</td>
+                    <td>{{ app.email|default:"-" }}</td>
+                    <td>{{ app.phone|default:"-" }}</td>
+                    <td>{{ app.applied_at|date:"Y-m-d H:i" }}</td>
+                    <td>{{ app.get_status_display }}</td>
+                    <td>{{ app.membership_id|default:"Not granted" }}</td>
+                    <td>
+                        <a href="{% url 'download_aadhar' app.id %}">Download Aadhar</a>
+                    </td>
+                    <td>
+                        {% if app.status != 'approved' %}
+                        <form method="POST" action="{% url 'grant_membership' app.id %}" style="display:inline; margin:0;">
+                            {% csrf_token %}
+                            <button type="submit">Grant Membership</button>
+                        </form>
+                        {% endif %}
+
+                        {% if app.status == 'pending' %}
+                        <form method="POST" action="{% url 'reject_membership' app.id %}" style="display:inline; margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="reset-button">Reject</button>
+                        </form>
+                        {% endif %}
+
+                        {% if app.status == 'approved' %}
+                        <form method="POST" action="{% url 'cancel_membership' app.id %}" style="display:inline; margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="reset-button" onclick="return confirm('Are you sure you want to cancel this membership?')">
+                                Cancel Membership
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+                <p>No membership applications submitted yet.</p>
+            {% endif %}
+        </section>
+
+
+        <!-- Registered Users Section -->
+        <section class="form-section" id="registered-users">
+            <h2>Registered User Details</h2>
+            <form method="GET" action="{% url 'admin_dashboard' %}#registered-users">
+                <label for="user-search">Search by name, username, email, phone, or user ID:</label>
+                <input
+                    type="search"
+                    id="user-search"
+                    name="user_search"
+                    value="{{ user_search }}"
+                    maxlength="150"
+                    placeholder="Enter a user name, username, email, phone, or ID"
+                >
+                <div class="form-buttons">
+                    <button type="submit">Search Users</button>
+                    <a class="button" href="{% url 'admin_dashboard' %}#registered-users">Clear Search</a>
+                </div>
+            </form>
+            <p>Users found: {{ registered_user_count }}</p>
+
+            {% if registered_users %}
+            <table>
+                <tr>
+                    <th>User ID</th>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Membership Status</th>
+                    <th>Unique Membership ID</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for u in registered_users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td>{{ u.username }}</td>
+                    <td>{% if u.profile %}{{ u.profile.name }}{% else %}{{ u.get_full_name|default:u.username }}{% endif %}</td>
+                    <td>{{ u.email|default:"-" }}</td>
+                    <td>{% if u.profile %}{{ u.profile.phone }}{% else %}-{% endif %}</td>
+                    <td>
+                        {% if u.membership_application %}
+                            {{ u.membership_application.get_status_display }}
+                        {% else %}
+                            Not Applied
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.membership_application and u.membership_application.membership_id %}
+                            {{ u.membership_application.membership_id }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'admin_edit_user' u.id %}">Edit User Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+                <p>No registered users match this search.</p>
+            {% endif %}
+        </section>
+
+
+        <!-- All Arena Bookings Section -->
+        <section class="form-section" id="all-bookings">
+            <h2>All Arena Bookings</h2>
+
+            {% if bookings %}
+
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Sport</th>
+                    <th>Arena</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Hours</th>
+                    <th>Member</th>
+                    <th>Total Bill</th>
+                    <th>Receipt</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for booking in bookings %}
+                <tr>
+                    <td>{{ booking.id }}</td>
+                    <td>{{ booking.name }}</td>
+                    <td>{{ booking.email }}</td>
+                    <td>{{ booking.phone }}</td>
+                    <td>{{ booking.sport.name }}</td>
+                    <td>{{ booking.sport.arena.name }}</td>
+                    <td>{{ booking.date }}</td>
+                    <td>{{ booking.time|default:"-" }}</td>
+                    <td>{{ booking.hours }}</td>
+                    <td>
+                        {% if booking.membership == 'yes' %}
+                            Yes ({{ booking.membership_id }})
+                        {% else %}
+                            No
+                        {% endif %}
+                    </td>
+                    <td>₹{{ booking.total_amount }}</td>
+                    <td>
+                        <a href="{% url 'download_booking_receipt' booking.id %}">Download PDF</a>
+                    </td>
+                    <td>
+                        <form method="POST" action="{% url 'cancel_booking' booking.id %}" style="margin:0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="return_to" value="admin_dashboard">
+                            <button type="submit" class="reset-button" onclick="return confirm('Are you sure you want to cancel this booking? This action cannot be undone.')">
+                                Cancel Booking
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </table>
+
+            {% else %}
+
+                <p>No bookings available.</p>
+
+            {% endif %}
+        </section>
+
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Sports Arena Management System</p>
+    </footer>
+
+</body>
+</html>

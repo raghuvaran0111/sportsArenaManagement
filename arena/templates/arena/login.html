@@ -1,0 +1,42 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>User Login</title>
+</head>
+
+<body>
+
+    <h1>User Login</h1>
+
+    <p>Login using your registered user account.</p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">User Login</button>
+
+    </form>
+
+    <p>
+        Don't have an account?
+        <a href="{% url 'signup' %}">Sign up here</a>
+    </p>
+
+    <p>
+        Are you an administrator?
+        <a href="{% url 'admin_login' %}">Admin Login</a>
+    </p>
+
+    <a href="{% url 'home' %}">Back to Home</a>
+
+</body>
+
+</html>
